@@ -59,6 +59,16 @@ db.exec(`
     selling_points TEXT DEFAULT '[]',
     tags TEXT DEFAULT '[]'
   );
+  CREATE TABLE IF NOT EXISTS ai_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  feature TEXT NOT NULL,          -- 'weekly_report' / 'qa' / 'batch_desc'
+  prompt_summary TEXT DEFAULT '', -- prompt 前 100 字
+  status TEXT NOT NULL,           -- 'success' / 'error'
+  duration_ms INTEGER DEFAULT 0,
+  created_at TEXT DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
 `);
 
 function seed() {

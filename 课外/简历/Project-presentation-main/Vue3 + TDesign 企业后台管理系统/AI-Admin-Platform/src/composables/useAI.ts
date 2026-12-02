@@ -31,7 +31,11 @@ export function useAI() {
   const error = ref("");
 
   /** 纯文本调用：网络 / HTTP 失败会抛错，由调用方 catch */
-  async function call(prompt: string, context: unknown): Promise<string> {
+  async function call(
+    prompt: string,
+    context: unknown,
+    feature = "chat",
+  ): Promise<string> {
     loading.value = true;
     error.value = "";
     try {
@@ -40,7 +44,7 @@ export function useAI() {
         return mockResponse(prompt, context);
       }
       // 只调 api 层，不碰 fetch / URL / header
-      const res = await chatCompletion({ prompt, context });
+      const res = await chatCompletion({ prompt, context, feature });
       return res.content;
     } catch (e: unknown) {
       error.value = e instanceof Error ? e.message : "AI 调用失败";
@@ -58,6 +62,7 @@ export function useAI() {
     prompt: string,
     context: unknown,
     validate?: (data: unknown) => data is T,
+    feature = "chat",
   ): Promise<AICallResult<T>> {
     loading.value = true;
     error.value = "";
@@ -70,7 +75,7 @@ export function useAI() {
     };
 
     try {
-      result.raw = await call(prompt, context);
+      result.raw = await call(prompt, context, feature);
 
       const parsed = extractJSON(result.raw);
       if (parsed === null) {
@@ -106,6 +111,7 @@ export function useAI() {
     prompt: string,
     context: unknown,
     onDelta: (text: string) => void,
+    feature = "chat",
   ): Promise<string> {
     loading.value = true;
     error.value = "";
@@ -119,7 +125,7 @@ export function useAI() {
         }
         return full;
       }
-      return await readChatStream(prompt, context, onDelta);
+      return await readChatStream(prompt, context, onDelta, feature);
     } catch (e: unknown) {
       error.value = e instanceof Error ? e.message : "AI 调用失败";
       throw e;
@@ -135,6 +141,7 @@ async function readChatStream(
   prompt: string,
   context: unknown,
   onDelta: (text: string) => void,
+  feature = "chat",
 ): Promise<string> {
   const token = localStorage.getItem("token");
   const base = import.meta.env.VITE_API_BASE_URL ?? "/api";
@@ -144,7 +151,7 @@ async function readChatStream(
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify({ prompt, context }),
+    body: JSON.stringify({ prompt, context, feature }),
   });
 
   if (res.status === 401) {

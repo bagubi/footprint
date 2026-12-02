@@ -151,9 +151,10 @@ async function generateReport() {
   try {
     aiStore.setWeeklyReport("");
     await callStream(
-      "请根据以下数据生成一份经营周报：" + JSON.stringify(context),
+      "请根据以下数据生成一份经营周报",
       context,
       (delta) => aiStore.setWeeklyReport(aiStore.weeklyReport + delta),
+      "weekly_report",
     );
     MessagePlugin.success("周报生成成功");
   } catch {
@@ -173,9 +174,14 @@ async function askQuestion() {
   try {
     const id = aiStore.addQa({ question: q, answer: "" });
     question.value = "";
-    await callStream("请对以下问题做归因分析：" + q, context, (delta) => {
-      aiStore.appendQaAnswer(id, delta);
-    });
+    await callStream(
+      "请对以下问题做归因分析",
+      context,
+      (delta) => {
+        aiStore.appendQaAnswer(id, delta);
+      },
+      "qa",
+    );
   } catch {
     MessagePlugin.error("AI 回答失败");
   }

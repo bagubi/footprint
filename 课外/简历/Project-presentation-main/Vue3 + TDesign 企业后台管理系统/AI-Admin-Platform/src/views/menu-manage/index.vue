@@ -13,9 +13,14 @@
     >
       <template #operation="{ row }">
         <t-space>
-          <t-button variant="text" @click="openCreate(row.id)">新增子级</t-button>
+          <t-button variant="text" @click="openCreate(row.id)"
+            >新增子级</t-button
+          >
           <t-button variant="text" @click="openEdit(row)">编辑</t-button>
-          <t-popconfirm content="确认删除该菜单？" @confirm="handleDelete(row.id)">
+          <t-popconfirm
+            content="确认删除该菜单？"
+            @confirm="handleDelete(row.id)"
+          >
             <t-button variant="text" theme="danger">删除</t-button>
           </t-popconfirm>
         </t-space>
@@ -47,7 +52,10 @@
           <t-input v-model="formData.name" placeholder="如 Dashboard" />
         </t-form-item>
         <t-form-item label="组件" name="component">
-          <t-input v-model="formData.component" placeholder="如 dashboard/index" />
+          <t-input
+            v-model="formData.component"
+            placeholder="如 dashboard/index"
+          />
         </t-form-item>
         <t-form-item label="图标">
           <t-input v-model="formData.icon" />
@@ -66,7 +74,7 @@ import { MessagePlugin } from "tdesign-vue-next";
 import {
   createMenuApi,
   deleteMenuApi,
-  getMenuListApi,
+  getAllMenusApi,
   updateMenuApi,
   type MenuItem,
 } from "@/api/menu";
@@ -103,8 +111,13 @@ const rules = {
   component: [{ required: true, message: "请输入组件路径", type: "error" }],
 };
 
-function flatten(list: MenuItem[], prefix = ""): { label: string; value: number }[] {
-  const result: { label: string; value: number }[] = [{ label: "无（顶级）", value: 0 }];
+function flatten(
+  list: MenuItem[],
+  prefix = "",
+): { label: string; value: number }[] {
+  const result: { label: string; value: number }[] = [
+    { label: "无（顶级）", value: 0 },
+  ];
   const walk = (items: MenuItem[], p: string) => {
     for (const item of items) {
       const label = p ? `${p} / ${item.title}` : item.title;
@@ -121,7 +134,7 @@ const parentOptions = computed(() =>
 );
 
 async function loadMenus() {
-  menuList.value = await getMenuListApi();
+  menuList.value = await getAllMenusApi();
 }
 
 function openCreate(parentId: number) {

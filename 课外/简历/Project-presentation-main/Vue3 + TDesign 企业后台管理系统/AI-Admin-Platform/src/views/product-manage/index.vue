@@ -46,7 +46,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { MessagePlugin } from "tdesign-vue-next";
-import { useAI, type BatchDescItem } from "@/composables/useAI";
+import {
+  useAI,
+  type BatchDescItem,
+  isBatchDescItemArray,
+} from "@/composables/useAI";
 import {
   getProductListApi,
   updateProductApi,
@@ -82,19 +86,29 @@ async function batchGenerate() {
   );
   const names = targets.map((p) => p.name);
   const context = { names };
+  // prompt 只写指令，names 走 context，不重复拼
   const prompt =
-    "请为以下商品批量生成描述，返回 JSON 数组，每项包含 description(string)、sellingPoints(string[])、tags(string[])：" +
-    JSON.stringify(names);
+    "请为以下商品批量生成描述，返回 JSON 数组，每项包含 description(string)、sellingPoints(string[])、tags(string[])";
 
   try {
-    const { data, raw } = await callJSON<BatchDescItem[]>(prompt, context);
-    if (!data || !Array.isArray(data)) {
-      // 降级：展示原文让用户手动处理
+    const { data, raw, errorLevel, errorMessage } = await callJSON<
+      BatchDescItem[]
+    >(prompt, context, isBatchDescItemArray, "batch_desc");
+
+    if (!data) {
+      // 降级：按 errorLevel 区分 parse / schema
       rawText.value = raw;
       rawVisible.value = true;
-      MessagePlugin.warning("AI 返回无法解析为 JSON，已展示原文");
+      if (errorLevel === "parse") {
+        MessagePlugin.warning("AI 返回不是合法 JSON，已展示原文，请手动处理");
+      } else if (errorLevel === "schema") {
+        MessagePlugin.warning("AI 返回 JSON 结构不符，已展示原文，请手动处理");
+      } else {
+        MessagePlugin.error(errorMessage ?? "AI 调用失败");
+      }
       return;
     }
+
     // 回填
     targets.forEach((p, i) => {
       const item = data[i];
@@ -118,7 +132,6 @@ onMounted(async () => {
   productList.value = await getProductListApi();
 });
 </script>
-
 <style scoped>
 .page-container {
   padding: 16px;

@@ -153,3 +153,9 @@ export function deleteMenuApi(id: number) {
   }
   return request.delete(`/menus/${id}`);
 }
+export function getAllMenusApi(): Promise<MenuItem[]> {
+  if (USE_MOCK) {
+    return Promise.resolve(treeOf(MOCK_MENUS));
+  }
+  return request.get<MenuItem[]>("/menus");
+}

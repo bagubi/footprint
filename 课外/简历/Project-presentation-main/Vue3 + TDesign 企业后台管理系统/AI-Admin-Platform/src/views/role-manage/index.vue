@@ -8,7 +8,9 @@
     <t-table :data="roleList" :columns="columns" row-key="id">
       <template #operation="{ row }">
         <t-space>
-          <t-button variant="text" @click="openPermission(row)">配置权限</t-button>
+          <t-button variant="text" @click="openPermission(row)"
+            >配置权限</t-button
+          >
           <t-button variant="text" @click="openEdit(row)">编辑</t-button>
         </t-space>
       </template>
@@ -63,7 +65,7 @@ import {
   updateRoleApi,
   type RoleItem,
 } from "@/api/role";
-import { getMenuListApi, type MenuItem } from "@/api/menu";
+import { getAllMenusApi, type MenuItem } from "@/api/menu";
 
 const columns = [
   { colKey: "roleName", title: "角色名称" },
@@ -101,7 +103,7 @@ async function loadRoles() {
 }
 
 async function loadMenus() {
-  permissionTree.value = await getMenuListApi();
+  permissionTree.value = await getAllMenusApi();
 }
 
 function openCreate() {

@@ -4,6 +4,7 @@ import request from "@/utils/request";
 export interface ChatPayload {
   prompt: string;
   context: unknown;
+  feature?: string;
 }
 
 export interface ChatResponse {
