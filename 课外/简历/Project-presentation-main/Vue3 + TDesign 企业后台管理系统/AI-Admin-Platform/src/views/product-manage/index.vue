@@ -1,3 +1,4 @@
+<!-- src\views\product-manage\index.vue -->
 <template>
   <div class="page-container">
     <t-table

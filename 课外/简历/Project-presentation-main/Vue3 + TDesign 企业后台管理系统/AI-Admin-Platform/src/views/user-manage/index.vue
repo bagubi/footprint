@@ -1,6 +1,10 @@
 <!-- views/user-manage/index.vue -->
 <template>
   <div class="page-container">
+    <div class="toolbar">
+      <t-button theme="primary" @click="openCreate">新增用户</t-button>
+    </div>
+
     <t-table
       :data="userList"
       :columns="columns"
@@ -19,7 +23,7 @@
       <template #operation="{ row }">
         <t-space>
           <t-button variant="text" @click="openEdit(row)">编辑</t-button>
-          <t-popconfirm content="确认删除？" @confirm="handleDelete(row.id)">
+          <t-popconfirm content="确认删除？（软删除）" @confirm="handleDelete(row.id)">
             <t-button variant="text" theme="danger">删除</t-button>
           </t-popconfirm>
         </t-space>
@@ -29,11 +33,19 @@
     <t-dialog
       v-model:visible="dialogVisible"
       :header="editingId ? '编辑用户' : '新增用户'"
+      :confirm-btn="{ content: '保存', loading: submitting }"
       @confirm="handleSubmit"
     >
       <t-form ref="formRef" :data="formData" :rules="rules">
         <t-form-item label="用户名" name="username">
           <t-input v-model="formData.username" />
+        </t-form-item>
+        <t-form-item :label="editingId ? '新密码' : '密码'" name="password">
+          <t-input
+            v-model="formData.password"
+            type="password"
+            :placeholder="editingId ? '留空则不修改' : '请输入密码'"
+          />
         </t-form-item>
         <t-form-item label="角色" name="roleId">
           <t-select v-model="formData.roleId" :options="roleOptions" />
@@ -47,9 +59,17 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from "vue";
+import { onMounted, reactive, ref } from "vue";
+import { MessagePlugin } from "tdesign-vue-next";
+import {
+  createUserApi,
+  deleteUserApi,
+  getUserListApi,
+  updateUserApi,
+  type UserItem,
+} from "@/api/user";
+import { getRoleListApi } from "@/api/role";
 
-// 表格列：role 和 status 用插槽渲染，colKey 仍要写，TDesign 靠它对应插槽名
 const columns = [
   { colKey: "username", title: "用户名" },
   { colKey: "role", title: "角色" },
@@ -57,51 +77,68 @@ const columns = [
   { colKey: "operation", title: "操作", width: 160 },
 ];
 
-// 用户列表（mock）
-const userList = ref([
-  { id: 1, username: "admin", roleName: "超级管理员", roleId: 1, status: 1 },
-  { id: 2, username: "operator01", roleName: "运营专员", roleId: 2, status: 1 },
-  { id: 3, username: "intern01", roleName: "实习生", roleId: 3, status: 0 },
-]);
+const userList = ref<UserItem[]>([]);
+const pagination = reactive({ current: 1, pageSize: 10, total: 0 });
+const roleOptions = ref<{ label: string; value: number }[]>([]);
 
-// 分页
-const pagination = reactive({
-  current: 1,
-  pageSize: 10,
-  total: userList.value.length,
-});
-
-function onPageChange(pageInfo: { current: number; pageSize: number }) {
-  pagination.current = pageInfo.current;
-  pagination.pageSize = pageInfo.pageSize;
-  // 实际应调用 api 重新拉数据
-}
-
-// 角色下拉选项（实际应从 role api 拿）
-const roleOptions = [
-  { label: "超级管理员", value: 1 },
-  { label: "运营专员", value: 2 },
-  { label: "实习生", value: 3 },
-];
-
-// 弹窗与表单
 const dialogVisible = ref(false);
 const editingId = ref<number | null>(null);
+const submitting = ref(false);
 const formRef = ref();
 const formData = reactive({
   username: "",
+  password: "",
   roleId: undefined as number | undefined,
   status: 1,
 });
 
 const rules = {
   username: [{ required: true, message: "请输入用户名", type: "error" }],
+  password: [
+    {
+      validator: (val: string) => {
+        if (editingId.value) return true;
+        return Boolean(val);
+      },
+      message: "请输入密码",
+      type: "error",
+    },
+  ],
   roleId: [{ required: true, message: "请选择角色", type: "error" }],
 };
 
-function openEdit(row: any) {
+function onPageChange(pageInfo: { current: number; pageSize: number }) {
+  pagination.current = pageInfo.current;
+  pagination.pageSize = pageInfo.pageSize;
+}
+
+async function loadUsers() {
+  userList.value = await getUserListApi();
+  pagination.total = userList.value.length;
+}
+
+async function loadRoles() {
+  const roles = await getRoleListApi();
+  roleOptions.value = roles.map((r) => ({ label: r.roleName, value: r.id }));
+}
+
+function resetForm() {
+  formData.username = "";
+  formData.password = "";
+  formData.roleId = undefined;
+  formData.status = 1;
+}
+
+function openCreate() {
+  editingId.value = null;
+  resetForm();
+  dialogVisible.value = true;
+}
+
+function openEdit(row: UserItem) {
   editingId.value = row.id;
   formData.username = row.username;
+  formData.password = "";
   formData.roleId = row.roleId;
   formData.status = row.status;
   dialogVisible.value = true;
@@ -110,15 +147,50 @@ function openEdit(row: any) {
 async function handleSubmit() {
   const valid = await formRef.value?.validate();
   if (valid !== true) return;
-  console.log("提交", editingId.value, { ...formData });
-  // 实际调用 api 新增/更新后刷新列表
-  dialogVisible.value = false;
+  if (formData.roleId == null) return;
+  submitting.value = true;
+  try {
+    if (editingId.value) {
+      await updateUserApi(editingId.value, {
+        username: formData.username,
+        password: formData.password || undefined,
+        roleId: formData.roleId,
+        status: formData.status,
+      });
+    } else {
+      await createUserApi({
+        username: formData.username,
+        password: formData.password,
+        roleId: formData.roleId,
+        status: formData.status,
+      });
+    }
+    MessagePlugin.success("保存成功");
+    dialogVisible.value = false;
+    await loadUsers();
+  } catch (e: unknown) {
+    MessagePlugin.error(e instanceof Error ? e.message : "保存失败");
+  } finally {
+    submitting.value = false;
+  }
 }
 
-function handleDelete(id: number) {
-  userList.value = userList.value.filter((u) => u.id !== id);
-  pagination.total = userList.value.length;
-  // 实际调用 api 删除
+async function handleDelete(id: number) {
+  try {
+    await deleteUserApi(id);
+    MessagePlugin.success("已禁用该用户");
+    await loadUsers();
+  } catch (e: unknown) {
+    MessagePlugin.error(e instanceof Error ? e.message : "删除失败");
+  }
 }
+
+onMounted(async () => {
+  await Promise.all([loadUsers(), loadRoles()]);
+});
 </script>
-<style scoped></style>
+<style scoped>
+.toolbar {
+  margin-bottom: 12px;
+}
+</style>

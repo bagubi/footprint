@@ -25,7 +25,8 @@ export const useUserStore = defineStore("user", () => {
     token.value = "";
     userInfo.value = null;
     localStorage.removeItem("token");
-    localStorage.removeItem("mock_role"); // ← 改成 removeItem，不用 res
+    localStorage.removeItem("mock_role");
+    localStorage.removeItem("mock_username");
   }
 
   return { token, userInfo, login, fetchUserInfo, logout };

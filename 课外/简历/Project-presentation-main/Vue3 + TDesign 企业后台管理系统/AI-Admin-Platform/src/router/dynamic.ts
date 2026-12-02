@@ -16,9 +16,6 @@ export interface AsyncRouteItem {
 // 预扫描所有 views 下的 vue 文件
 const modules = import.meta.glob("@/views/**/*.vue"); //检查
 
-// 打印实际可用的 key
-console.log("[dynamic] modules keys:", Object.keys(modules)); //检查
-
 function mapComponent(component: string) {
   // 兼容 'dashboard/index' 和 'dashboard/index.vue' 两种写法
   const clean = component.replace(/\.vue$/, "");
@@ -33,12 +30,12 @@ function mapComponent(component: string) {
   return loader;
 }
 
-export function formatAsyncRoutes(items: AsyncRouteItem[]): RouteRecordRaw[] {
+export function formatAsyncRoutes(items: any[]): RouteRecordRaw[] {
   return items.map((item) => ({
     path: item.path,
     name: item.name,
     component: mapComponent(item.component),
-    meta: item.meta,
+    meta: item.meta ?? { title: item.title, icon: item.icon },
     children: item.children ? formatAsyncRoutes(item.children) : undefined,
   }));
 }

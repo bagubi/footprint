@@ -1,20 +1,45 @@
 <!-- views/role-manage/index.vue -->
 <template>
   <div class="page-container">
+    <div class="toolbar">
+      <t-button theme="primary" @click="openCreate">新增角色</t-button>
+    </div>
+
     <t-table :data="roleList" :columns="columns" row-key="id">
       <template #operation="{ row }">
         <t-space>
-          <t-button variant="text" @click="openPermission(row)"
-            >配置权限</t-button
-          >
+          <t-button variant="text" @click="openPermission(row)">配置权限</t-button>
           <t-button variant="text" @click="openEdit(row)">编辑</t-button>
         </t-space>
       </template>
     </t-table>
 
     <t-dialog
+      v-model:visible="editVisible"
+      :header="editingId ? '编辑角色' : '新增角色'"
+      :confirm-btn="{ content: '保存', loading: submitting }"
+      @confirm="handleSubmit"
+    >
+      <t-form ref="formRef" :data="formData" :rules="rules">
+        <t-form-item label="角色名称" name="roleName">
+          <t-input v-model="formData.roleName" />
+        </t-form-item>
+        <t-form-item label="编码" name="code">
+          <t-input v-model="formData.code" :disabled="Boolean(editingId)" />
+        </t-form-item>
+        <t-form-item label="级别" name="roleLevel">
+          <t-input-number v-model="formData.roleLevel" :min="1" :max="99" />
+        </t-form-item>
+        <t-form-item label="描述" name="description">
+          <t-input v-model="formData.description" />
+        </t-form-item>
+      </t-form>
+    </t-dialog>
+
+    <t-dialog
       v-model:visible="permVisible"
       header="配置权限"
+      :confirm-btn="{ content: '保存', loading: binding }"
       @confirm="savePermission"
     >
       <t-tree
@@ -22,82 +47,126 @@
         :data="permissionTree"
         checkable
         value-mode="all"
-        :keys="{ value: 'code', label: 'name' }"
+        :keys="{ value: 'id', label: 'title' }"
       />
     </t-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { onMounted, reactive, ref } from "vue";
+import { MessagePlugin } from "tdesign-vue-next";
+import {
+  bindRoleMenusApi,
+  createRoleApi,
+  getRoleListApi,
+  updateRoleApi,
+  type RoleItem,
+} from "@/api/role";
+import { getMenuListApi, type MenuItem } from "@/api/menu";
 
-// 表格列定义
 const columns = [
   { colKey: "roleName", title: "角色名称" },
+  { colKey: "code", title: "编码" },
   { colKey: "description", title: "描述" },
   { colKey: "operation", title: "操作", width: 200 },
 ];
 
-// mock 角色列表
-const roleList = ref([
-  { id: 1, roleName: "超级管理员", description: "拥有全部权限" },
-  { id: 2, roleName: "运营专员", description: "数据看板与商品管理" },
-  { id: 3, roleName: "实习生", description: "只读权限" },
-]);
+const roleList = ref<RoleItem[]>([]);
+const permissionTree = ref<MenuItem[]>([]);
 
-// 权限树（mock）
-const permissionTree = ref([
-  {
-    code: "dashboard",
-    name: "数据看板",
-    children: [{ code: "dashboard:view", name: "查看看板" }],
-  },
-  {
-    code: "user",
-    name: "用户管理",
-    children: [
-      { code: "user:list", name: "查看列表" },
-      { code: "user:add", name: "新增用户" },
-      { code: "user:delete", name: "删除用户" },
-    ],
-  },
-  {
-    code: "role",
-    name: "角色管理",
-    children: [
-      { code: "role:list", name: "查看列表" },
-      { code: "role:assign", name: "配置权限" },
-    ],
-  },
-]);
-
-// 弹窗状态
+const editVisible = ref(false);
 const permVisible = ref(false);
-const checkedPermissions = ref<string[]>([]);
-const currentRole = ref<any>(null);
+const editingId = ref<number | null>(null);
+const submitting = ref(false);
+const binding = ref(false);
+const formRef = ref();
+const checkedPermissions = ref<number[]>([]);
+const currentRole = ref<RoleItem | null>(null);
 
-// 打开配置权限弹窗
-function openPermission(row: any) {
+const formData = reactive({
+  roleName: "",
+  description: "",
+  code: "",
+  roleLevel: 99,
+});
+
+const rules = {
+  roleName: [{ required: true, message: "请输入角色名称", type: "error" }],
+  code: [{ required: true, message: "请输入角色编码", type: "error" }],
+};
+
+async function loadRoles() {
+  roleList.value = await getRoleListApi();
+}
+
+async function loadMenus() {
+  permissionTree.value = await getMenuListApi();
+}
+
+function openCreate() {
+  editingId.value = null;
+  formData.roleName = "";
+  formData.description = "";
+  formData.code = "";
+  formData.roleLevel = 99;
+  editVisible.value = true;
+}
+
+function openEdit(row: RoleItem) {
+  editingId.value = row.id;
+  formData.roleName = row.roleName;
+  formData.description = row.description;
+  formData.code = row.code || "";
+  formData.roleLevel = row.roleLevel ?? 99;
+  editVisible.value = true;
+}
+
+async function handleSubmit() {
+  const valid = await formRef.value?.validate();
+  if (valid !== true) return;
+  submitting.value = true;
+  try {
+    const payload = { ...formData };
+    if (editingId.value) await updateRoleApi(editingId.value, payload);
+    else await createRoleApi(payload);
+    MessagePlugin.success("保存成功");
+    editVisible.value = false;
+    await loadRoles();
+  } catch (e: unknown) {
+    MessagePlugin.error(e instanceof Error ? e.message : "保存失败");
+  } finally {
+    submitting.value = false;
+  }
+}
+
+function openPermission(row: RoleItem) {
   currentRole.value = row;
-  // 实际应从后端拿该角色已有权限，这里 mock 空数组
-  checkedPermissions.value = [];
+  checkedPermissions.value = [...(row.menuIds || [])];
   permVisible.value = true;
 }
 
-// 保存权限
-function savePermission() {
-  console.log(
-    "角色",
-    currentRole.value?.roleName,
-    "权限",
-    checkedPermissions.value,
-  );
-  // 实际应调用 api 保存
-  permVisible.value = false;
+async function savePermission() {
+  if (!currentRole.value) return;
+  binding.value = true;
+  try {
+    await bindRoleMenusApi(currentRole.value.id, checkedPermissions.value);
+    MessagePlugin.success("权限已提交");
+    permVisible.value = false;
+    await loadRoles();
+  } catch (e: unknown) {
+    MessagePlugin.error(e instanceof Error ? e.message : "保存失败");
+  } finally {
+    binding.value = false;
+  }
 }
 
-// 编辑（占位）
-function openEdit(row: any) {
-  console.log("编辑角色", row);
-}
+onMounted(async () => {
+  await Promise.all([loadRoles(), loadMenus()]);
+});
 </script>
+<style scoped>
+.toolbar {
+  margin-bottom: 12px;
+}
+</style>

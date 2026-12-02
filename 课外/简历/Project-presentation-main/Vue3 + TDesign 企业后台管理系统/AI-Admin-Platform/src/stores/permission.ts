@@ -2,7 +2,8 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import type { RouteRecordRaw } from "vue-router";
-import { getMenuApi } from "@/api/auth";
+// import { getMenuApi } from "@/api/auth";
+import { getMenuListApi } from "@/api/menu";
 import { formatAsyncRoutes } from "@/router/dynamic";
 
 export const usePermissionStore = defineStore("permission", () => {
@@ -11,7 +12,7 @@ export const usePermissionStore = defineStore("permission", () => {
   const isRoutesLoaded = ref(false);
 
   async function buildRoutes() {
-    const menus = await getMenuApi();
+    const menus = await getMenuListApi();
     menuTree.value = menus;
     dynamicRoutes.value = formatAsyncRoutes(menus);
     isRoutesLoaded.value = true;

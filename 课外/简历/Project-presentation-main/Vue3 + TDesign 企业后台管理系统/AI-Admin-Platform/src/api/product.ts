@@ -1,4 +1,8 @@
-// src/api/product.ts（mock 商品列表）
+// src/api/product.ts
+import request from "@/utils/request";
+
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
+
 export interface ProductItem {
   id: number;
   name: string;
@@ -52,10 +56,15 @@ const MOCK: ProductItem[] = [
 ];
 
 export function getProductListApi() {
-  return Promise.resolve(MOCK.map((i) => ({ ...i })));
+  if (USE_MOCK) {
+    return Promise.resolve(MOCK.map((i) => ({ ...i })));
+  }
+  return request.get<ProductItem[]>("/products");
 }
 
 export function updateProductApi(list: ProductItem[]) {
-  // mock：直接返回成功，真实场景走 PUT
-  return Promise.resolve(list);
+  if (USE_MOCK) {
+    return Promise.resolve(list);
+  }
+  return request.put<ProductItem[]>("/products", list);
 }

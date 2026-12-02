@@ -1,3 +1,4 @@
+<!-- src\views\dashboard\index.vue -->
 <template>
   <div>
     <!-- 指标卡片 -->
@@ -101,7 +102,7 @@ import {
 } from "@/api/dashboard";
 
 const aiStore = useAiStore();
-const { loading: aiLoading, call } = useAI();
+const { loading: aiLoading, callStream } = useAI();
 
 // 主页面保留一份取数，给 AI 上下文用
 const orderTrend = ref<OrderTrendItem[]>([]);
@@ -148,11 +149,12 @@ async function generateReport() {
     refunds: refunds.value,
   };
   try {
-    const text = await call(
+    aiStore.setWeeklyReport("");
+    await callStream(
       "请根据以下数据生成一份经营周报：" + JSON.stringify(context),
       context,
+      (delta) => aiStore.setWeeklyReport(aiStore.weeklyReport + delta),
     );
-    aiStore.setWeeklyReport(text);
     MessagePlugin.success("周报生成成功");
   } catch {
     MessagePlugin.error("周报生成失败");
@@ -169,9 +171,11 @@ async function askQuestion() {
     refunds: refunds.value,
   };
   try {
-    const answer = await call("请对以下问题做归因分析：" + q, context);
-    aiStore.addQa({ question: q, answer });
+    const id = aiStore.addQa({ question: q, answer: "" });
     question.value = "";
+    await callStream("请对以下问题做归因分析：" + q, context, (delta) => {
+      aiStore.appendQaAnswer(id, delta);
+    });
   } catch {
     MessagePlugin.error("AI 回答失败");
   }

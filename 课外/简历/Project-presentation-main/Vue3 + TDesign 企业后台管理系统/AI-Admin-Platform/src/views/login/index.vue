@@ -28,7 +28,7 @@
             v-model="formData.password"
             type="password"
             size="large"
-            placeholder="密码（任意）"
+            placeholder="密码（123456）"
             clearable
           >
             <template #prefix-icon><t-icon name="lock-on" /></template>

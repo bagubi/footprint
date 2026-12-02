@@ -17,6 +17,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     name: "Layout",
     component: () => import("@/layout/index.vue"),
     redirect: "/dashboard",
+    // redirect: "/dashboard" 是写死的，等角色菜单可配置后改成动态跳第一个有权限的菜单。
     children: [
       // {                           // ← 清空，业务路由动态加
       //   path: "dashboard",

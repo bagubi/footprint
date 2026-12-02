@@ -19,20 +19,20 @@
         <t-submenu
           v-if="item.children?.length"
           :value="item.path"
-          :title="item.meta.title"
+          :title="item.meta?.title ?? item.title"
         >
           <t-menu-item
             v-for="child in item.children"
             :key="child.path"
             :value="resolvePath(item.path, child.path)"
           >
-            {{ child.meta.title }}
+            {{ child.meta?.title ?? child.title }}
           </t-menu-item>
         </t-submenu>
 
         <!-- 无子菜单 -->
         <t-menu-item v-else :value="resolvePath('', item.path)">
-          {{ item.meta.title }}
+          {{ item.meta?.title ?? item.title }}
         </t-menu-item>
       </template>
     </t-menu>

@@ -24,19 +24,64 @@
 ## 项目结构
 
 src/
-├── api/ # API 接口管理
-├── assets/ # 静态资源
-├── components/ # 公共组件
-├── composables/ # 组合式函数（useAI 等）
-├── layout/ # 布局组件
-├── router/ # 路由配置（动态路由）
-├── stores/ # Pinia 状态管理
-├── utils/ # 工具函数（request.ts）
-├── views/ # 页面视图
-│ ├── dashboard/ # 数据看板
-│ └── user-manage/# 用户管理
-├── App.vue
-└── main.ts
+├── api/                              # API 接口管理
+│   ├── auth.ts                       # 登录、获取用户信息、获取菜单
+│   ├── dashboard.ts                  # 看板数据（订单趋势 7d/30d、分类、退款率）
+│   └── product.ts                    # 商品列表与保存（批量描述用）
+│
+├── assets/                           # 静态资源
+│   └── styles/
+│       └── index.css                 # 全局样式（body margin 归零）
+│
+├── components/                       # 公共组件
+│   └── ChartWrapper.vue              # ECharts 通用封装（ResizeObserver + dispose）
+│
+├── composables/                      # 组合式函数
+│   ├── useAI.ts                      # AI 调用统一封装（call / callJSON + mock + 降级）
+│   └── useChart.ts                   # 图表配置工厂（四个 buildXxxOption 纯函数）
+│
+├── layout/                           # 布局组件
+│   ├── index.vue                     # 整体布局（侧边栏 + 顶栏 + router-view）
+│   ├── SideMenu.vue                  # 侧边栏菜单（从 permissionStore.menuTree 渲染）
+│   └── HeaderBar.vue                 # 顶栏（折叠按钮、用户信息、退出登录）
+│
+├── router/                           # 路由配置
+│   ├── index.ts                      # 静态路由 + 路由实例
+│   ├── dynamic.ts                    # 动态路由格式化（mapComponent / formatAsyncRoutes）
+│   └── guard.ts                      # 路由守卫（token 校验、动态路由注入、404 兜底）
+│
+├── stores/                           # Pinia 状态管理
+│   ├── user.ts                       # token、用户信息、登录/登出
+│   ├── permission.ts                 # 动态路由、菜单树
+│   └── ai.ts                         # AI 问答历史、周报草稿
+│
+├── views/                            # 页面视图
+│   ├── login/
+│   │   └── index.vue                 # 登录页
+│   │
+│   ├── dashboard/                    # 数据看板
+│   │   ├── index.vue                 # 看板主页面（指标卡片 + 图表区 + AI 区）
+│   │   └── components/
+│   │       ├── OrderTrendChart.vue   # 订单趋势（双 Y 轴，7d/30d 切换）
+│   │       ├── CategoryPieChart.vue  # 分类销售占比（环形饼图）
+│   │       ├── RefundRateChart.vue   # 退款率趋势（面积折线）
+│   │       └── AovChart.vue          # 客单价趋势（柱状图）
+│   │
+│   ├── user-manage/
+│   │   └── index.vue                 # 用户管理（表格 + 弹窗表单）
+│   │
+│   ├── role-manage/
+│   │   └── index.vue                 # 角色管理（表格 + 权限树配置）
+│   │
+│   ├── product-manage/
+│   │   └── index.vue                 # 商品管理（多选 + AI 批量生成描述 + 降级弹窗）
+│   │
+│   └── error/
+│       └── 404.vue                   # 404 页面
+│
+├── App.vue                           # 根组件（只放 <router-view />）
+├── main.ts                           # 入口（Pinia、Router、TDesign、全局样式）
+└── env.d.ts                          # TS 全局类型声明
 
 ## 开发环境
 

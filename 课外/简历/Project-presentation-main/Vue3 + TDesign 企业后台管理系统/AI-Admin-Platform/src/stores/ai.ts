@@ -14,16 +14,23 @@ export const useAiStore = defineStore("ai", () => {
   const weeklyReport = ref("");
 
   function addQa(item: Omit<AiQaItem, "id" | "time">) {
-    qaHistory.value.unshift({
+    const record: AiQaItem = {
       ...item,
       id: Date.now(),
       time: new Date().toLocaleString(),
-    });
+    };
+    qaHistory.value.unshift(record);
+    return record.id;
+  }
+
+  function appendQaAnswer(id: number, delta: string) {
+    const item = qaHistory.value.find((qa) => qa.id === id);
+    if (item) item.answer += delta;
   }
 
   function setWeeklyReport(text: string) {
     weeklyReport.value = text;
   }
 
-  return { qaHistory, weeklyReport, addQa, setWeeklyReport };
+  return { qaHistory, weeklyReport, addQa, appendQaAnswer, setWeeklyReport };
 });
