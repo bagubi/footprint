@@ -1,3 +1,4 @@
 {
-  "editor.showFoldingControls": "mouseover"
+  "editor.showFoldingControls": "mouseover",
+  "python.terminal.useEnvFile": true
 }
