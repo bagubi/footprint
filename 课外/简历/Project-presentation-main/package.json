@@ -1,0 +1,7 @@
+{
+  "name": "deploy-trigger",
+  "private": true,
+  "scripts": {
+    "start": "cd AI-Admin-Platform/server && node src/index.js"
+  }
+}
