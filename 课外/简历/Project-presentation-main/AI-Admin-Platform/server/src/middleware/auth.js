@@ -3,6 +3,11 @@ import jwt from "jsonwebtoken";
 import db from "../db.js";
 
 export function authMiddleware(req, res, next) {
+  // 放行 CORS 预检请求，不做 token 校验
+  if (req.method === "OPTIONS") {
+    return next();
+  }
+
   const header = req.headers.authorization || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!token) {
