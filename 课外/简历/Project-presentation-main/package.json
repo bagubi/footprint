@@ -2,6 +2,7 @@
   "name": "deploy-trigger",
   "private": true,
   "scripts": {
+    "install": "cd AI-Admin-Platform/server && npm install",
     "start": "cd AI-Admin-Platform/server && node src/index.js"
   }
 }
