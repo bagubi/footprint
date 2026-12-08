@@ -26,6 +26,7 @@ app.use(
 app.use(express.json({ limit: "2mb" }));
 
 app.use("/api", (req, res, next) => {
+  if (req.method === "OPTIONS") return next();
   if (req.method === "POST" && req.path === "/auth/login") return next();
   return authMiddleware(req, res, next);
 });
