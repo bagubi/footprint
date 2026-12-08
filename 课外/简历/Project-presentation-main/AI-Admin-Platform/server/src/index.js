@@ -43,6 +43,6 @@ app.use((err, _req, res, _next) => {
 });
 
 const port = Number(process.env.PORT) || 3001;
-app.listen(port, "0.0.0.0", () => {
-  console.log(`AI Admin API listening on http://0.0.0.0:${port}`);
+app.listen(port, () => {
+  console.log(`AI Admin API listening on http://127.0.0.1:${port}`);
 });
